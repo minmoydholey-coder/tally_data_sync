@@ -1,0 +1,114 @@
+{
+  "_comment": "Copy to config.json and fill in. Never commit real passwords.",
+  "tally": {
+    "url": "http://localhost:9000",
+    "company": "CEEBUILD COMPANY PRIVATE LIMITED",
+    "timeout_seconds": 600,
+    "period_from": "2025-04-01",
+    "companies": [],
+    "_companies": "Optional. If 2025-26 data is in a separate Tally company, list every company with its dates (ranges must not overlap) and keep all of them loaded in Tally (F3 > Select Company). Example: [{\"name\": \"CEEBUILD COMPANY PRIVATE LIMITED (2025-26)\", \"from\": \"2025-04-01\", \"to\": \"2026-03-31\"}, {\"name\": \"CEEBUILD COMPANY PRIVATE LIMITED\", \"from\": \"2026-04-01\"}]"
+  },
+  "database": {
+    "_comment": "Same database as the Ceebuild app. SQLite works for testing: sqlite:///ceebuild_tally.db",
+    "url": "postgresql://USER:PASSWORD@YOUR-NEON-HOST/ceebuild_tally_data?sslmode=require&channel_binding=require",
+    "app_readonly_role": "",
+    "_app_readonly_role": "Optional: a PostgreSQL role the Ceebuild app uses; it gets SELECT-only on tl_* tables. Leave empty until that role exists."
+  },
+  "sync": {
+    "full_resync_weekday": 6,
+    "_full_resync_weekday": "0=Mon ... 6=Sun. On this day the nightly run re-pulls everything from period_from and removes vouchers deleted in Tally.",
+    "chunk": "month"
+  },
+  "fallback_folder": {
+    "_comment": "If Tally HTTP is not reachable, the job reads Tally XML exports dropped here (by accounts or n8n). Processed files move to ./done",
+    "enabled": true,
+    "path": "./tally_drop"
+  },
+  "ledger_rules": {
+    "_comment": "Regex (case-insensitive) on Tally ledger names. Confirm the exact ledger names with accounts.",
+    "jobwork_ledgers": [
+      "galvani[sz]ing charges",
+      "job ?work charges",
+      "fabrication.*charges",
+      "labour contractor",
+      "annealing charges",
+      "cutting.*job ?work|punching.*job ?work",
+      "transport.*job ?work"
+    ],
+    "cgst": "cgst",
+    "sgst": "sgst|utgst",
+    "igst": "igst",
+    "freight": "freight|cartage|carriage|transport|trns charges",
+    "tds": "tds"
+  },
+  "scrap_items_regex": "scrap|off ?cut|offcut|melting",
+  "excluded_voucher_parents": [
+    "Payroll",
+    "Attendance",
+    "Memorandum",
+    "Reversing Journal",
+    "Physical Stock",
+    "Contra"
+  ],
+  "include_optional_types": [
+    "DELIVERY CHALLAN",
+    "Material In",
+    "Material Out",
+    "Job Work In Order",
+    "Job Work Out Order",
+    "Rejections In",
+    "Rejections Out"
+  ],
+  "_include_optional_types": "Voucher types entered as Optional / non-accounting in Tally that must still be read. Optional vouchers of other types (e.g. proforma) are skipped.",
+  "voucher_type_routes": {
+    "DELIVERY CHALLAN": "challan",
+    "PERFORMA INVOICE": "skip"
+  },
+  "_voucher_type_routes": "challan = to a job worker -> tl_jobwork_movement, to a customer -> tl_delivery_note. skip = never read.",
+  "jobwork_godowns_regex": "job ?worker",
+  "_jobwork_godowns_regex": "Godowns that hold material lying with job workers (e.g. 'Vikram-Job Worker'). Stock moved into them = sent to job worker, out of them = returned / consumed there.",
+  "jobwork_godown_party": {},
+  "_jobwork_godown_party": "Optional: godown -> Tally job-worker ledger name, e.g. {\"Vikram-Job Worker\": \"Vikram Engineering\"}. Default: party of the voucher, else the godown name.",
+  "grn_from_purchase": true,
+  "_grn_from_purchase": "This Tally has no Receipt Notes, so purchase item lines are also written to tl_grn as the goods-receipt record.",
+  "app_links": {
+    "_comment": "Table/column names in the Ceebuild app used by the cross checks. Fill in the real names (marked TO_CONFIRM) and set enabled=true. Checks whose tables are missing are skipped, not failed.",
+    "enabled": false,
+    "indent": {
+      "table": "lg_indent_domestic",
+      "po_no": "po_no",
+      "supplier": "supplier",
+      "item": "section",
+      "qty": "qty",
+      "weight_kg": "weight_kg"
+    },
+    "jobwork_move": {
+      "table": "jobwork_movement",
+      "party": "party",
+      "challan_no": "challan_no",
+      "move_date": "move_date",
+      "direction": "direction",
+      "weight_kg": "weight_kg"
+    },
+    "rate_contract": {
+      "table": "rate_contract",
+      "party": "party",
+      "process": "process",
+      "rate_per_kg": "rate_per_kg"
+    },
+    "dispatch": {
+      "table": "lg_dispatch",
+      "id": "id",
+      "po_no": "po_no",
+      "vehicle_no": "vehicle_no",
+      "dispatch_date": "dispatch_date",
+      "client": "client",
+      "weight_kg": "weight_kg"
+    },
+    "party_alias": {
+      "table": "party_alias",
+      "party_id": "party_id",
+      "alias": "alias"
+    }
+  }
+}

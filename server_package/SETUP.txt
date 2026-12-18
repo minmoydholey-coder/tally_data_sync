@@ -1,0 +1,21 @@
+CEEBUILD TALLY SYNC - server setup (Windows 10/11 or Server 2016+). Python / Rust are not needed.
+
+1. Copy this whole folder to the server as  C:\ceebuild-sync
+2. Open C:\ceebuild-sync\config.json in Notepad and check "tally" > "url":
+      Tally on the same PC    ->  http://localhost:9000
+      Tally on another PC     ->  http://<IP of that PC>:9000
+3. TallyPrime: company open, F1 > Settings > Connectivity > acts as = Both, Port = 9000
+4. Start > type cmd > right-click > Run as administrator, then:
+      cd /d C:\ceebuild-sync
+      ceebuild-sync.exe check        both lines must say OK
+      ceebuild-sync.exe sync         first run; must end with [ok] ... source=tally_http
+      ceebuild-sync.exe install      automatic every 2 hours (install 1 = every hour)
+
+Daily use
+      ceebuild-sync.exe status       row counts and the last runs
+      ceebuild-sync.log              what happened, with the reason for every error
+      ceebuild-sync.exe uninstall    stop the automatic sync
+
+Keep Tally open with the company loaded. If it is closed, that run is logged as an error,
+nothing is deleted, and the next run brings everything that was missed.
+config.json contains the database password: do not mail it or put it in git.

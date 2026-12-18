@@ -1,0 +1,214 @@
+{
+  "document": "Ceebuild app - items not yet configured / missing",
+  "version": "1.0",
+  "date": "2026-12-01",
+  "checked_on": "App /admin/legacy and /orders pages, 01-12-2026 16:20 IST",
+  "assigned_to": "Minmoy Dholey",
+  "note_owner_change": "Samrat Dey no longer handles Ceebuild orders (handover done). Items marked 'handover_owner' go to the person who took over - to be confirmed by Puja",
+  "missing": [
+    {
+      "id": "M01",
+      "area": "Legacy load",
+      "item": "S4 planning register loaded from the 28-11 snapshot, not the 30-11 snapshot",
+      "current_state": "Page says the 30-11 copy is not accessible",
+      "required": "Reload from snapshot 1ERTIcO4Ogm9VsWoSGYnmVt1hsJq7-0W4hdTGx6Xx5vA (Minmoy already has edit access)",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M02",
+      "area": "Legacy load",
+      "item": "S4 formula residue rows",
+      "current_state": "874 rows with no planning number loaded and flagged",
+      "required": "Exclude from all counts and reports; keep only the 2,566 valid planning lines",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M03",
+      "area": "Legacy load",
+      "item": "S5 RM indent sheet",
+      "source": "1kBoh7KR0rrsuZnaPZfLiH7smFy3Y8OkdeK9NU7OkSN4 (snapshot copy, Minmoy has edit access)",
+      "tables": ["lg_indent_domestic", "lg_indent_export", "lg_indent_trading", "lg_rm_ext"],
+      "current_state": "Not loaded",
+      "required": "Load as-is; apply weight difference rule (294 of 368 lines off by more than 2% vs IS 808)",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M04",
+      "area": "Legacy load",
+      "item": "S6 AD Report Ceebuild",
+      "source": "1CggiPYB7DdCPSfdYZSuDlM-yBLCL9vJD4RzKXM2YAUY",
+      "tables": ["lg_ad_inout", "lg_ad_out", "lg_ad_pi", "lg_ad_consumption"],
+      "current_state": "Not loaded",
+      "required": "Make snapshot copy, share with Minmoy as edit, load as-is",
+      "owner": "Puja (copy) / Minmoy (load)",
+      "priority": "medium"
+    },
+    {
+      "id": "M05",
+      "area": "Legacy load",
+      "item": "S7 CEEBUILD EXECUTION TRACKING (Power BI export)",
+      "source": "1AoaXik0MOLeD_Sx4Kj8PbLL_FK1_CTRA-_VWSBrcJ58",
+      "tables": ["lg_pbi_indent", "lg_pbi_po", "lg_pbi_freight"],
+      "current_state": "Not loaded; S11 Power BI tab exists in the app but dataset query needs Build permission",
+      "required": "Load sheet as-is now; Power BI Build permission from handover owner for auto-update",
+      "owner": "Minmoy / handover_owner",
+      "priority": "medium"
+    },
+    {
+      "id": "M06",
+      "area": "Legacy load",
+      "item": "S8 CEEBUILD masters (RM, FG, SFG, section weight, consumables)",
+      "source": "1cwBdpEwMH66llchkPN232X3SrcP2njTgX3fcnL7AXq0",
+      "current_state": "Not loaded",
+      "required": "Load RM, FG, SFG, section weight and consumables only; skip costing tabs",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M07",
+      "area": "Legacy load",
+      "item": "S9 item-wise quotation sheet",
+      "current_state": "Not loaded",
+      "required": "EXCLUDED - quotations and costing are not to be loaded",
+      "owner": "-",
+      "priority": "none"
+    },
+    {
+      "id": "M08",
+      "area": "Legacy load",
+      "item": "S10 CEEBUILD PROCESSFLOW - purchase register",
+      "source": "1sbJE4ZSbIWZAWtcSFMUcFDfgAaHj3Izvu0Ox6Y2cEoQ",
+      "tables": ["lg_purchase_register"],
+      "current_state": "Not loaded",
+      "required": "Load as-is; link to indent and to Tally T01",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M09",
+      "area": "Legacy load",
+      "item": "Puja's derived workbook loaded as legacy",
+      "current_state": "13 lg_derived_* tables loaded (checklist reassessment, 8a/8b masters, JW balance, registers, etc.)",
+      "required": "Remove from legacy tables. It is a calculation, not source data; the app must compute these itself from S1-S10 and Tally and compare",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M10",
+      "area": "Tally",
+      "item": "Tally import (reports T01-T18)",
+      "current_state": "Not started - no access",
+      "required": "See Ceebuild_Tally_Reports_Required_01-12-2026.json",
+      "owner": "handover_owner / accounts (access), Minmoy (configure)",
+      "priority": "high"
+    },
+    {
+      "id": "M11",
+      "area": "Orders",
+      "item": "Pending orders as on date",
+      "current_state": "Orders page has only 25 app orders, no balance column; legacy 'Order status by stage' is line-level, frozen at 28-11/30-11 files, and shows repeated requirement for the same mark (e.g. 8ABCL-1, BW25Y-00006, 2,200 pcs on several planning lines)",
+      "required": "One order-wise pending screen for all orders (legacy ~110 + app): order, client, planned MT, dispatched MT, balance MT, stage, delivery date, days overdue; legacy balance + app entries after 30-11; fix duplicate planning lines first",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M12",
+      "area": "Orders",
+      "item": "Collected / outstanding per order",
+      "current_state": "Outstanding = Billed on every order (collections blank)",
+      "required": "Fill from Tally T09 / T10",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M13",
+      "area": "Dispatch",
+      "item": "PO number on legacy dispatch lines",
+      "current_state": "1,793 of 2,588 dispatch lines without PO no",
+      "required": "Fill from Tally T06 buyer_order_no",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M14",
+      "area": "Item master",
+      "item": "Items to verify",
+      "current_state": "357 of 1,078 items to verify",
+      "required": "Verify against Tally T17 and IS standard weights",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M15",
+      "area": "Job work",
+      "item": "Job-work opening balance",
+      "current_state": "206 lines provisional; negative balances (Unique -7,220 kg, Bright -3,491 kg)",
+      "required": "Confirm with Tally T05 / T12 and job worker statements",
+      "owner": "Minmoy / handover_owner",
+      "priority": "medium"
+    },
+    {
+      "id": "M16",
+      "area": "Drawings",
+      "item": "Job card downloads",
+      "current_state": "677 stored, 412 failed (405 files deleted from Drive, 7 HTTP 500)",
+      "required": "Retry the 7; handover_owner to re-share the 405 deleted files",
+      "owner": "Minmoy / handover_owner",
+      "priority": "medium"
+    },
+    {
+      "id": "M17",
+      "area": "Drawings",
+      "item": "Part drawing to approved drawing link",
+      "current_state": "Requested 01-12-2026 (mail to Minmoy)",
+      "required": "Part master (one Part ID per unique geometry), where-used table (Part ID x order x Drawing No x qty), approved drawing attached per where-used row, red flag when missing, sample-first gate for formed parts; Lanarsy 21 drawings first",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M18",
+      "area": "Production",
+      "item": "Morning plan > production card > machine plan > entry flow",
+      "current_state": "Production entry screen not built as specified (needs order first, has Operation and Source fields)",
+      "required": "Morning plan (item, section, length) > auto mapping to cut lengths > production card with part drawing > machine plan logged > entry tab planned vs made, auto-saved with timestamp per machine",
+      "owner": "Minmoy",
+      "priority": "high"
+    },
+    {
+      "id": "M19",
+      "area": "Masters",
+      "item": "Vendor master + length discrepancy notification",
+      "current_state": "Requested, not confirmed",
+      "required": "Vendor master; on receipt, if length is outside tolerance, auto email + WhatsApp to the vendor",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M20",
+      "area": "Approvals",
+      "item": "BOM confirmation against offers - automated check",
+      "current_state": "Requested, not confirmed",
+      "required": "Logic + AI check; auto-send when all checks pass, otherwise to Puja for approval",
+      "owner": "Minmoy",
+      "priority": "medium"
+    },
+    {
+      "id": "M21",
+      "area": "Data from handover owner",
+      "item": "Data not yet received",
+      "list": ["Fixed rate contracts - contractors and job workers / galvanisers", "Current physical stock, RM and FG, godown-wise", "Production scrap / rejection, contractor-wise", "Quality / inspection reports", "Machine status, manpower, breakdown", "Contractor performance - quality issues, rework", "Drawing backups (team, main server, Pallav system)", "Confirmation of job worker balances, 33 old open orders, PO on 1,549 MT dispatched"],
+      "owner": "handover_owner (was Samrat)",
+      "priority": "high"
+    },
+    {
+      "id": "M22",
+      "area": "Data from Souvik",
+      "item": "List of all sheets and folders; drawing backup from Prakash Reddy",
+      "owner": "Souvik",
+      "priority": "medium"
+    }
+  ]
+}

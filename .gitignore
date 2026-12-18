@@ -1,0 +1,13 @@
+# Secrets: real config holds the database password
+config.json
+!config.example.json
+
+# Build output and binaries
+target/
+*.exe
+
+# Runtime files
+*.log
+ceebuild-sync.lock
+tally_drop/
+server_package/tally_drop/

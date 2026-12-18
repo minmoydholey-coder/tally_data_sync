@@ -1,0 +1,21 @@
+[package]
+name = "ceebuild-sync"
+version = "1.0.0"
+edition = "2024"
+description = "Tally Prime -> PostgreSQL (Neon) sync, read-only towards Tally"
+
+[dependencies]
+anyhow = "1"
+chrono = "0.4"
+native-tls = "0.2"
+postgres = { version = "0.19", features = ["with-chrono-0_4"] }
+postgres-native-tls = "0.5"
+regex = "1"
+roxmltree = "0.20"
+serde_json = { version = "1", features = ["preserve_order"] }
+ureq = { version = "3", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
