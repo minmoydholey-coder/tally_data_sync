@@ -13,7 +13,7 @@ This tool pulls the 18 Tally reports (T01 to T19) into the Ceebuild database as 
    - A deletion bigger than max(20, 2%) of vouchers is blocked and flagged; run `sync --allow-deletes` if it is real.
 3. **Outstanding bills** go to `tl_receivables` and `tl_payables`, with ageing.
 4. **Views** (order outstanding and every `chk_*`) are rebuilt when they change.
-5. **Log.** Each run goes to `tl_sync_log` and to `ceebuild-sync.log` beside `config.json`. Nothing is ever written to Tally: only *Export* requests are sent.
+5. **Log.** Each run goes to `tl_sync_log` and to `ceebuild-sync-log.txt` beside `config.json`, which keeps only the last 4 hours. Nothing is ever written to Tally: only *Export* requests are sent.
 
 If Tally is off, the run ends with `error` and the next run catches up.
 

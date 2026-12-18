@@ -8,6 +8,7 @@ target/
 
 # Runtime files
 *.log
+ceebuild-sync-log.txt
 ceebuild-sync.lock
 tally_drop/
 server_package/tally_drop/

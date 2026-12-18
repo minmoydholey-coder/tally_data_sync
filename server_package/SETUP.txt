@@ -13,7 +13,7 @@ CEEBUILD TALLY SYNC - server setup (Windows 10/11 or Server 2016+). Python / Rus
 
 Daily use
       ceebuild-sync.exe status       row counts and the last runs
-      ceebuild-sync.log              what happened, with the reason for every error
+      ceebuild-sync-log.txt          last 4 hours of runs, with the reason for every error
       ceebuild-sync.exe uninstall    stop the automatic sync
 
 Keep Tally open with the company loaded. If it is closed, that run is logged as an error,

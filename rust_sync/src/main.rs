@@ -29,14 +29,50 @@ static LOG: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn log_line(s: &str) {
     let line = format!("{} {s}", Local::now().format("%Y-%m-%d %H:%M:%S"));
-    println!("{line}");
+    let _ = writeln!(std::io::stdout(), "{line}");
     if let Some(p) = LOG.get() {
-        if std::fs::metadata(p).is_ok_and(|m| m.len() > 5_000_000) {
-            let _ = std::fs::rename(p, p.with_extension("old.log"));
-        }
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
             let _ = writeln!(f, "{line}");
         }
+    }
+}
+
+/// Hours of log the text file keeps; older lines are removed at the start of each sync.
+const LOG_KEEP_HOURS: i64 = 4;
+
+/// Drops log lines older than `cutoff`. A line without a timestamp belongs to the line above it.
+fn trim_log_text(text: &str, cutoff: chrono::NaiveDateTime) -> String {
+    let mut keep = false;
+    let mut out = String::new();
+    for line in text.lines() {
+        if let Some(t) = line.get(..19).and_then(|s| chrono::NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S").ok()) {
+            keep = t >= cutoff;
+        }
+        if keep {
+            out.push_str(line);
+            out.push_str("\r\n");
+        }
+    }
+    out
+}
+
+fn trim_log(p: &Path) {
+    let Ok(text) = std::fs::read_to_string(p) else { return };
+    let cutoff = Local::now().naive_local() - chrono::Duration::hours(LOG_KEEP_HOURS);
+    let kept = trim_log_text(&text, cutoff);
+    if kept.len() != text.len() {
+        let _ = std::fs::write(p, kept);
+    }
+}
+
+#[cfg(test)]
+mod log_tests {
+    use super::*;
+    #[test]
+    fn keeps_only_recent_lines() {
+        let text = "2026-12-18 05:00:00 old\nold detail\n2026-12-18 09:30:00 new\nnew detail\n";
+        let cutoff = chrono::NaiveDateTime::parse_from_str("2026-12-18 06:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
+        assert_eq!(trim_log_text(text, cutoff), "2026-12-18 09:30:00 new\r\nnew detail\r\n");
     }
 }
 #[macro_export]
@@ -84,12 +120,14 @@ fn real_main() -> Result<bool> {
     let open = || sync::Syncer::new(load_config(&config)?, &base);
     match cmd.as_str() {
         "sync" => {
-            let _ = LOG.set(base.join("ceebuild-sync.log"));
+            let log_file = base.join("ceebuild-sync-log.txt");
+            let _ = LOG.set(log_file.clone());
             let lock = std::fs::File::create(base.join("ceebuild-sync.lock"))?;
             if lock.try_lock().is_err() {
                 log!("another sync is still running; this one is skipped");
                 return Ok(true);
             }
+            trim_log(&log_file);
             open().and_then(|mut s| s.run(&opts)).inspect_err(|e| log!("ERROR {e:#}"))
         }
         "check" => check(open()?),
