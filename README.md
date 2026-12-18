@@ -93,4 +93,4 @@ Set the real Ceebuild table and column names in `config.json → app_links` and 
 
 ## Build
 
-`cargo build --release` in `rust_sync/`, then copy `target/release/ceebuild-sync.exe` into `server_package/`.
+Double-click `build.bat` (or run it in cmd). It builds, runs the tests and copies the new `ceebuild-sync.exe` into `server_package/`. It needs Rust (`x86_64-pc-windows-gnu`) and `dlltool.exe` + `as.exe` in `%LOCALAPPDATA%\ceebuild-build-bin`.
