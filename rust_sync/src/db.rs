@@ -135,6 +135,30 @@ impl Db {
     // ---------- vouchers ----------
     pub fn replace_vouchers(&mut self, guids: &[String], rows: &Rows, index: &[Row]) -> Result<()> {
         self.tx(|tx| {
+            // Vouchers we have never held go to tl_new_vouchers (for the daily WhatsApp summary).
+            // Skipped on the very first load, when everything would count as new.
+            let any: bool = tx.query_one("SELECT EXISTS (SELECT 1 FROM tl_voucher_index)", &[]).map_err(pg)?.get(0);
+            if any {
+                let have: std::collections::HashSet<String> = tx
+                    .query("SELECT guid FROM tl_voucher_index WHERE guid = ANY($1)", &[&guids]).map_err(pg)?
+                    .iter().map(|r| r.get(0)).collect();
+                let seen_at = chrono::Local::now().naive_local().format("%Y-%m-%dT%H:%M:%S").to_string();
+                let fresh: Vec<Row> = index.iter().filter_map(|r| {
+                    let get = |k: &str| r.iter().find(|(c, _)| *c == k).map(|(_, v)| v.clone()).unwrap_or(Value::Null);
+                    let guid = get("guid");
+                    let routed = get("routed_to");
+                    if have.contains(guid.as_str()?) || routed.as_str().unwrap_or("").starts_with("excluded") {
+                        return None;
+                    }
+                    Some(vec![("guid", guid), ("seen_at", json!(seen_at)), ("voucher_date", get("voucher_date")),
+                        ("voucher_type", get("voucher_type")), ("voucher_no", get("voucher_no")), ("party_ledger", get("party_ledger"))])
+                }).collect();
+                if !fresh.is_empty() {
+                    let g: Vec<String> = fresh.iter().filter_map(|r| r[0].1.as_str().map(str::to_string)).collect();
+                    tx.execute("DELETE FROM tl_new_vouchers WHERE guid = ANY($1)", &[&g]).map_err(pg)?;
+                    insert(tx, "tl_new_vouchers", &fresh)?;
+                }
+            }
             for t in voucher_tables() {
                 tx.execute(&format!("DELETE FROM {t} WHERE guid = ANY($1)"), &[&guids]).map_err(pg)?;
             }
@@ -285,6 +309,19 @@ owner=EXCLUDED.owner, priority=EXCLUDED.priority, updated_at=EXCLUDED.updated_at
             let n = |i: usize| r.get::<_, Option<i32>>(i).unwrap_or(0);
             format!("{}  {:12} {:16} {:8} vouchers={} deleted={}", r.get::<_, NaiveDateTime>(0), s(1), s(2), s(3), n(4), n(5))
         }).collect())
+    }
+    /// New vouchers first seen after `since`: (type, number, party, date), by type then date.
+    pub fn new_vouchers_since(&mut self, since: NaiveDateTime) -> Result<Vec<(String, String, String, Option<NaiveDate>)>> {
+        let q = "SELECT COALESCE(voucher_type,''), COALESCE(voucher_no,''), COALESCE(party_ledger,''), voucher_date
+                 FROM tl_new_vouchers WHERE seen_at > $1 ORDER BY voucher_type, voucher_date, voucher_no";
+        Ok(self.cx()?.query(q, &[&since]).map_err(pg)?.iter().map(|r| (r.get(0), r.get(1), r.get(2), r.get(3))).collect())
+    }
+    /// Sync runs started after `since`: (ok, warning, error, vouchers deleted).
+    pub fn runs_since(&mut self, since: NaiveDateTime) -> Result<(i64, i64, i64, i64)> {
+        let q = "SELECT COUNT(*) FILTER (WHERE status='ok'), COUNT(*) FILTER (WHERE status='warning'),
+                 COUNT(*) FILTER (WHERE status='error'), COALESCE(SUM(deleted),0)::bigint FROM tl_sync_log WHERE started_at > $1";
+        let r = self.cx()?.query_one(q, &[&since]).map_err(pg)?;
+        Ok((r.get(0), r.get(1), r.get(2), r.get(3)))
     }
     pub fn can_write(&mut self) -> Result<bool> {
         Ok(self.cx()?.query_one("SELECT has_schema_privilege(current_schema(), 'CREATE')", &[]).map_err(pg)?.get(0))

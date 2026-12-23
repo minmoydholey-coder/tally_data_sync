@@ -25,6 +25,8 @@ pub struct Syncer {
     pub tally: Tally,
     stats: BTreeMap<String, i64>,
     warnings: Vec<String>,
+    /// The error of the last run(), if it failed (for the WhatsApp alert).
+    pub last_error: Option<anyhow::Error>,
 }
 
 struct Company {
@@ -70,7 +72,7 @@ impl Syncer {
         let s = |v: &Value, k: &str| v[k].as_str().map(str::to_string).with_context(|| format!("config: {k} is missing"));
         let tally = Tally::new(&s(t, "url")?, &s(t, "company")?, t["timeout_seconds"].as_u64().unwrap_or(600));
         let db = Db::connect(&s(&cfg["database"], "url")?)?;
-        Ok(Syncer { base: base.into(), db, tally, stats: BTreeMap::new(), warnings: vec![], cfg })
+        Ok(Syncer { base: base.into(), db, tally, stats: BTreeMap::new(), warnings: vec![], last_error: None, cfg })
     }
 
     fn warn(&mut self, m: String) {
@@ -119,7 +121,8 @@ impl Syncer {
             Ok(()) if !self.warnings.is_empty() => "warning",
             Ok(()) => "ok",
         };
-        let mut notes: Vec<String> = res.err().map(|e| format!("{e:#}")).into_iter().collect();
+        let mut notes: Vec<String> = res.as_ref().err().map(|e| format!("{e:#}")).into_iter().collect();
+        self.last_error = res.err();
         notes.append(&mut self.warnings);
         let detail = format!("{} {}", json!(self.stats), notes.join("; ")).trim().to_string();
         log!("[{status}] mode={mode} source={source} {detail}");

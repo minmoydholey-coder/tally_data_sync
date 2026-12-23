@@ -1,4 +1,5 @@
 mod db;
+mod notify;
 mod parse;
 mod sync;
 mod tally;
@@ -22,6 +23,8 @@ const HELP: &str = "ceebuild-sync: copies Tally data to the Neon database (only 
   init                  create tables, views and the tracker list (first time only)
   install [hours]       run the sync automatically, every 2 hours by default (as administrator)
   uninstall             stop the automatic sync (as administrator)
+  whatsapp-test         send a test WhatsApp message to the numbers in config.json
+  whatsapp-summary      send today's summary now (the sync sends it by itself once a day)
 
   --config <file>       default: config.json next to the .exe";
 
@@ -128,7 +131,51 @@ fn real_main() -> Result<bool> {
                 return Ok(true);
             }
             trim_log(&log_file);
-            open().and_then(|mut s| s.run(&opts)).inspect_err(|e| log!("ERROR {e:#}"))
+            let cfg = load_config(&config)?;
+            // A broken whatsapp section must never stop the sync itself.
+            let mut wa = notify::WhatsApp::from_config(&cfg, &base).unwrap_or_else(|e| {
+                log!("WARNING whatsapp off: {e:#}");
+                None
+            });
+            match sync::Syncer::new(cfg, &base) {
+                Ok(mut s) => {
+                    let res = s.run(&opts).inspect_err(|e| log!("ERROR {e:#}"));
+                    if let Some(wa) = wa.as_mut() {
+                        let err = res.as_ref().err().or(s.last_error.as_ref());
+                        let down = err.and_then(notify::classify);
+                        let text = err.map(|e| format!("{e:#}")).unwrap_or_default();
+                        let worked = res.as_ref().is_ok() && s.last_error.is_none();
+                        let db = if down == Some(notify::Down::Server) { None } else { Some(&mut s.db) };
+                        wa.after_run(worked, down, &text, db);
+                    }
+                    res
+                }
+                Err(e) => {
+                    log!("ERROR {e:#}");
+                    if let Some(wa) = wa.as_mut() {
+                        let down = notify::classify(&e);
+                        wa.after_run(false, down, &format!("{e:#}"), None);
+                    }
+                    Err(e)
+                }
+            }
+        }
+        "whatsapp-test" => {
+            let cfg = load_config(&config)?;
+            let wa = notify::WhatsApp::from_config(&cfg, &base)?.context("whatsapp.enabled is not true in config.json")?;
+            wa.send("✅ Test message from the Ceebuild Tally sync. WhatsApp alerts are working.")?;
+            println!("Test message sent.");
+            Ok(true)
+        }
+        "whatsapp-summary" => {
+            let cfg = load_config(&config)?;
+            let mut wa = notify::WhatsApp::from_config(&cfg, &base)?.context("whatsapp.enabled is not true in config.json")?;
+            let mut s = sync::Syncer::new(cfg, &base)?;
+            s.db.create_all()?;
+            if let Some(t) = wa.daily_summary(&mut s.db, Local::now().naive_local(), true)? {
+                println!("Sent:\n{t}");
+            }
+            Ok(true)
         }
         "check" => check(open()?),
         "init" => open()?.init().map(|_| true),

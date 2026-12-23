@@ -14,6 +14,15 @@
     "app_readonly_role": "",
     "_app_readonly_role": "Optional: a PostgreSQL role the Ceebuild app uses; it gets SELECT-only on tl_* tables. Leave empty until that role exists."
   },
+  "whatsapp": {
+    "_comment": "WhatsApp through the Evolution API (reminder-bot). Daily summary once a day after summary_after; Tally/server down alert once, then one 'working again' message. Test: ceebuild-sync.exe whatsapp-test",
+    "enabled": false,
+    "url": "http://192.168.1.190:6026",
+    "instance": "reminder-bot",
+    "api_key": "SAME EVOLUTION_API_KEY AS notification-service/.env",
+    "to": ["91XXXXXXXXXX"],
+    "summary_after": "20:00"
+  },
   "sync": {
     "full_resync_weekday": 6,
     "_full_resync_weekday": "0=Mon ... 6=Sun. On this day the nightly run re-pulls everything from period_from and removes vouchers deleted in Tally.",

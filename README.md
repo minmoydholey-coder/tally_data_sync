@@ -87,6 +87,15 @@ Other commands: `sync --full`, `init` (create tables and views), `--config <path
 
 **Fallback when HTTP access isn't available:** export masters and vouchers from Tally as XML into `tally_drop/`. If Tally is unreachable, the next run loads those files and moves them to `tally_drop/done/`.
 
+## WhatsApp messages (Puja ma'am)
+
+Sent through the Evolution API (`reminder-bot` instance on 192.168.1.190:6026). Set `whatsapp` in `config.json`: `enabled: true`, `api_key` (same `EVOLUTION_API_KEY` as notification-service), `to` (numbers with 91), `summary_after` (default `20:00`).
+
+- **Daily summary**, once a day on the first sync run after `summary_after`: new vouchers added in Tally since the last summary, grouped by voucher type (number, date, party), deletions, and how many runs worked or failed. New vouchers are recorded in `tl_new_vouchers`.
+- **Down alert**, sent ONCE when the sync cannot reach Tally (Tally server off / TallyPrime closed) or the database server. Nothing more is sent while it stays down; when a run works again, one "working again" message is sent.
+- What was sent is kept in `whatsapp-state.json` beside `config.json`. A message that fails is tried again on the next run.
+- `ceebuild-sync.exe whatsapp-test` sends a test message; `whatsapp-summary` sends the summary now (then the automatic one is skipped that day).
+
 ## App cross-checks
 
 Set the real Ceebuild table and column names in `config.json → app_links` and set `enabled: true`. Then run `init` again. A check whose app table doesn't exist is skipped and logged; it does not stop the sync.

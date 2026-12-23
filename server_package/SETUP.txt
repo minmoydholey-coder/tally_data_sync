@@ -19,3 +19,8 @@ Daily use
 Keep Tally open with the company loaded. If it is closed, that run is logged as an error,
 nothing is deleted, and the next run brings everything that was missed.
 config.json contains the database password: do not mail it or put it in git.
+
+WhatsApp messages (daily summary + Tally/server down alert, each sent once)
+      In config.json add the "whatsapp" block from config.example.json:
+      enabled = true, api_key = EVOLUTION_API_KEY, to = ["91<Puja ma'am number>"]
+      ceebuild-sync.exe whatsapp-test      a test message must arrive
