@@ -77,11 +77,12 @@ impl Tally {
 
     fn envelope(&self, id: &str, coll: &str, formulae: &str, from: Option<NaiveDate>, to: Option<NaiveDate>) -> String {
         let mut sv = format!("<SVCURRENTCOMPANY>{}</SVCURRENTCOMPANY><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>", esc(&self.company));
+        // TYPE="Date" is required: without it Tally ignores the period and answers for its own current year.
         if let Some(d) = from {
-            sv += &format!("<SVFROMDATE>{}</SVFROMDATE>", d.format("%Y%m%d"));
+            sv += &format!(r#"<SVFROMDATE TYPE="Date">{}</SVFROMDATE>"#, d.format("%Y%m%d"));
         }
         if let Some(d) = to {
-            sv += &format!("<SVTODATE>{}</SVTODATE>", d.format("%Y%m%d"));
+            sv += &format!(r#"<SVTODATE TYPE="Date">{}</SVTODATE>"#, d.format("%Y%m%d"));
         }
         format!(
             "<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>{id}</ID></HEADER>\
@@ -188,6 +189,13 @@ pub fn all<'a, 'b>(doc: &'a Document<'b>, tag: &str) -> Vec<Node<'a, 'b>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn period_dates_are_typed() {
+        let d = |s: &str| s.parse::<NaiveDate>().ok();
+        let x = Tally::new("http://localhost", "A", 1).envelope("X", "", "", d("2025-04-01"), d("2026-03-31"));
+        assert!(x.contains(r#"<SVFROMDATE TYPE="Date">20250401</SVFROMDATE><SVTODATE TYPE="Date">20260331</SVTODATE>"#));
+    }
+
     #[test]
     fn refuses_writes_to_tally() {
         assert!(guard_read_only("<TALLYREQUEST>Export</TALLYREQUEST>").is_ok());
