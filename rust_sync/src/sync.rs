@@ -262,17 +262,18 @@ impl Syncer {
         Ok((seen, left))
     }
 
-    fn remove(&mut self, what: &str, gone: Vec<String>, have: usize, opts: &Opts) -> Result<()> {
+    /// Ok(false) = too many vouchers are missing: Tally's list is probably only half an answer.
+    fn remove(&mut self, what: &str, gone: Vec<String>, have: usize, opts: &Opts) -> Result<bool> {
         if gone.is_empty() {
-            return Ok(());
+            return Ok(true);
         }
         if gone.len() > delete_limit(have) && !opts.allow_deletes {
             self.warn(format!("{what}: {} of {have} vouchers are missing in Tally's answer; NOT deleted here. If they really were deleted in Tally run: sync --allow-deletes", gone.len()));
-            return Ok(());
+            return Ok(false);
         }
         let n = self.db.delete_vouchers(&gone)?;
         self.stat("deleted", n as usize);
-        Ok(())
+        Ok(true)
     }
 
     /// Remembers how far we are. The list was taken before the vouchers were read, so anything
@@ -287,13 +288,13 @@ impl Syncer {
 
     fn incremental(&mut self, c: &Company, router: &Router, opts: &Opts) -> Result<()> {
         let key = self.state_key(c);
-        let last: i64 = self.db.state(&key)?.and_then(|s| s.parse().ok()).unwrap_or(0);
         let (list, known) = self.list(c)?;
         let mut missing = 0;
         for (a, b) in months(c.from, c.to) {
-            // new or edited since the last run, or held by us in a different version
+            // Not held by us, or held in a different version. Not "AlterID above the last run's highest":
+            // a voucher that one answer from Tally left out would then be skipped until the weekly full run.
             let want: Vec<(&String, i64)> = list.iter()
-                .filter(|(g, l)| l.date.is_some_and(|d| d >= a && d <= b) && (l.alter > last || known.get(*g).is_some_and(|k| *k != l.alter)))
+                .filter(|(g, l)| l.date.is_some_and(|d| d >= a && d <= b) && known.get(*g) != Some(&l.alter))
                 .map(|(g, l)| (g, l.alter)).collect();
             let Some(low) = want.iter().map(|w| w.1).min() else { continue };
             let expect: Vec<&String> = want.iter().map(|w| w.0).collect();
@@ -302,8 +303,9 @@ impl Syncer {
             log!("[{}] {a}..{b}: {} new/edited vouchers", c.name, want.len() - left);
         }
         let gone: Vec<String> = known.keys().filter(|g| !list.contains_key(*g)).cloned().collect();
-        self.remove(&format!("[{}]", c.name), gone, known.len(), opts)?;
-        if missing == 0 {
+        let complete = self.remove(&format!("[{}]", c.name), gone, known.len(), opts)?;
+        // A half list must not move the position on: new vouchers it left out would be skipped until the weekly full run.
+        if missing == 0 && complete {
             self.save_position(&key, &list)?;
         }
         Ok(())
@@ -321,8 +323,8 @@ impl Syncer {
         let known = self.db.known(c.from, c.to)?;
         let (after, _) = self.list(c)?; // again, so a voucher added during the pull is not taken for a deleted one
         let gone: Vec<String> = known.keys().filter(|g| !list.contains_key(*g) && !after.contains_key(*g)).cloned().collect();
-        self.remove(&format!("[{}]", c.name), gone, known.len(), opts)?;
-        if missing == 0 {
+        let complete = self.remove(&format!("[{}]", c.name), gone, known.len(), opts)?;
+        if missing == 0 && complete {
             self.save_position(&self.state_key(c), &list)?;
         }
         Ok(())
